@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, jsonify, render_template, request, session
 
 from controllers.produto_controller import (
     buscar_produto_por_id,
@@ -8,6 +8,11 @@ from controllers.produto_controller import (
 
 
 produto_bp = Blueprint("produtos", __name__)
+
+
+@produto_bp.route("/produtos/pagina", methods=["GET"])
+def pagina_produtos():
+    return render_template("produtos.html")
 
 
 @produto_bp.route("/produtos", methods=["GET"])
