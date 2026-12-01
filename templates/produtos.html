@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Produtos | Marketplace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+    <header class="topo">
+        <a class="marca" href="{{ url_for('usuarios.index') }}">Marketplace</a>
+        <nav aria-label="Navegação principal">
+            <a href="{{ url_for('usuarios.index') }}">Início</a>
+            <a href="{{ url_for('usuarios.logout') }}">Sair</a>
+        </nav>
+    </header>
+
+    <main class="conteudo">
+        <section class="cabecalho-pagina">
+            <p class="etiqueta">Área de produtos</p>
+            <h1>Produtos</h1>
+            <p>Consulte os produtos cadastrados ou adicione um novo.</p>
+        </section>
+
+        <div class="colunas">
+            <section class="cartao">
+                <h2>Cadastrar produto</h2>
+                <form id="form-produto">
+                    <label for="nome">Nome do produto</label>
+                    <input id="nome" name="nome" type="text" required>
+
+                    <label for="descricao">Descrição</label>
+                    <textarea id="descricao" name="descricao" rows="4"></textarea>
+
+                    <label for="preco">Preço</label>
+                    <input id="preco" name="preco" type="number" min="0" step="0.01" required>
+
+                    <label for="estoque">Estoque</label>
+                    <input id="estoque" name="estoque" type="number" min="0" step="1" value="0" required>
+
+                    <button type="submit">Salvar produto</button>
+                </form>
+                <p id="mensagem-produto" class="mensagem" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="cartao">
+                <h2>Produtos cadastrados</h2>
+                <p id="mensagem-lista" class="mensagem" role="status" aria-live="polite"></p>
+                <ul id="lista-produtos" class="lista-produtos"></ul>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

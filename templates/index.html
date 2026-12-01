@@ -2,25 +2,48 @@
 <html lang="pt-br">
 <head>
     <meta charset="utf-8">
-    <title>Marketplace</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Marketplace simples</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <main>
+    <header class="topo">
+        <a class="marca" href="{{ url_for('usuarios.index') }}">Marketplace</a>
+        <nav aria-label="Navegação principal">
+            {% if session.usuario_id %}
+                <a href="{{ url_for('produtos.pagina_produtos') }}">Produtos</a>
+                <a href="{{ url_for('usuarios.logout') }}">Sair</a>
+            {% else %}
+                <a href="{{ url_for('usuarios.login') }}">Entrar</a>
+                <a href="{{ url_for('usuarios.cadastro') }}">Cadastrar</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="conteudo">
         {% with mensagens = get_flashed_messages(with_categories=true) %}
             {% for categoria, mensagem in mensagens %}
-                <p class="{{ categoria }}">{{ mensagem }}</p>
+                <p class="mensagem {{ categoria }}" role="status">{{ mensagem }}</p>
             {% endfor %}
         {% endwith %}
 
         {% if session.usuario_id %}
-            <h1>Bem-vindo, {{ session.usuario_nome }}</h1>
-            <p>{{ session.usuario_email }}</p>
-            <a href="{{ url_for('usuarios.logout') }}">Sair</a>
+            <section class="cartao apresentacao">
+                <p class="etiqueta">Sua área</p>
+                <h1>Bem-vindo, {{ session.usuario_nome }}!</h1>
+                <p>Você está conectado como {{ session.usuario_email }}.</p>
+                <a class="botao" href="{{ url_for('produtos.pagina_produtos') }}">Ver e cadastrar produtos</a>
+            </section>
         {% else %}
-            <h1>Marketplace</h1>
-            <a href="{{ url_for('usuarios.login') }}">Entrar</a>
-            <a href="{{ url_for('usuarios.cadastro') }}">Cadastrar</a>
+            <section class="cartao apresentacao">
+                <p class="etiqueta">Projeto de marketplace</p>
+                <h1>Bem-vindo ao Marketplace</h1>
+                <p>Um espaço simples para conhecer e cadastrar produtos.</p>
+                <div class="acoes">
+                    <a class="botao" href="{{ url_for('usuarios.login') }}">Entrar</a>
+                    <a class="botao botao-secundario" href="{{ url_for('usuarios.cadastro') }}">Criar uma conta</a>
+                </div>
+            </section>
         {% endif %}
     </main>
 </body>
