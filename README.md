@@ -217,5 +217,4 @@ removem ao final.
 - As senhas são armazenadas com hash, não em texto simples.
 - O cadastro de produtos exige sessão autenticada e valida os campos recebidos.
 
-Confira com o professor se as bibliotecas listadas em `requirements.txt` estão
-aprovadas para o projeto.
+
