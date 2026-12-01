@@ -1,4 +1,5 @@
 from werkzeug.security import generate_password_hash, check_password_hash
+import re
 
 from models.usuario import Usuario
 
@@ -9,6 +10,14 @@ def cadastrar_usuario(nome, email, senha):
 
     nome = nome.strip()
     email = email.strip().lower()
+    senha = str(senha)
+
+    if len(nome) < 2:
+        raise ValueError("O nome deve ter pelo menos 2 caracteres.")
+    if len(email) > 100 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise ValueError("Informe um email válido.")
+    if len(senha) < 6:
+        raise ValueError("A senha deve ter pelo menos 6 caracteres.")
 
     if Usuario.buscar_por_email(email):
         raise ValueError("Já existe um usuário com este email.")

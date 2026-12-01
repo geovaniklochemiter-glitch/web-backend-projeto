@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 
 from controllers.usuario_controller import (
     autenticar_usuario,
@@ -7,6 +7,13 @@ from controllers.usuario_controller import (
 
 
 usuario_bp = Blueprint("usuarios", __name__)
+
+
+def iniciar_sessao(usuario):
+    session.clear()
+    session["usuario_id"] = usuario.id
+    session["usuario_nome"] = usuario.nome
+    session["usuario_email"] = usuario.email
 
 
 @usuario_bp.route("/")
@@ -54,14 +61,43 @@ def login():
             flash("E-mail ou senha inválidos.", "erro")
             return render_template("login.html")
 
-        session.clear()
-        session["usuario_id"] = usuario.id
-        session["usuario_nome"] = usuario.nome
-        session["usuario_email"] = usuario.email
+        iniciar_sessao(usuario)
         flash("Login realizado com sucesso.", "sucesso")
         return redirect(url_for("usuarios.index"))
 
     return render_template("login.html")
+
+
+@usuario_bp.route("/api/login", methods=["POST"])
+def login_api():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Envie email e senha em formato JSON."}), 400
+
+    email = dados.get("email")
+    senha = dados.get("senha")
+    if not isinstance(email, str) or not email.strip():
+        return jsonify({"erro": "O email é obrigatório."}), 400
+    if not isinstance(senha, str) or not senha:
+        return jsonify({"erro": "A senha é obrigatória."}), 400
+
+    try:
+        usuario = autenticar_usuario(email, senha)
+    except RuntimeError:
+        return jsonify({"erro": "Não foi possível realizar o login."}), 500
+
+    if not usuario:
+        return jsonify({"erro": "E-mail ou senha inválidos."}), 401
+
+    iniciar_sessao(usuario)
+    return jsonify({
+        "mensagem": "Login realizado com sucesso.",
+        "usuario": {
+            "id": usuario.id,
+            "nome": usuario.nome,
+            "email": usuario.email,
+        },
+    }), 200
 
 
 @usuario_bp.route("/logout")

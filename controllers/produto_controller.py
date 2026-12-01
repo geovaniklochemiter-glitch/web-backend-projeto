@@ -27,6 +27,12 @@ def cadastrar_produto(usuario_id, nome, descricao, preco, estoque=0):
         raise ValueError("O usuário é obrigatório.")
     if not isinstance(nome, str) or not nome.strip():
         raise ValueError("O nome do produto é obrigatório.")
+    if len(nome.strip()) > 150:
+        raise ValueError("O nome do produto deve ter no máximo 150 caracteres.")
+    if descricao is not None and not isinstance(descricao, str):
+        raise ValueError("A descrição deve ser um texto.")
+    if descricao is not None and len(descricao.strip()) > 5000:
+        raise ValueError("A descrição deve ter no máximo 5000 caracteres.")
 
     usuario = Usuario.criar_por_id(usuario_id)
     if not usuario:
@@ -34,6 +40,8 @@ def cadastrar_produto(usuario_id, nome, descricao, preco, estoque=0):
 
     if preco is None or preco == "":
         raise ValueError("O preço do produto é obrigatório.")
+    if isinstance(preco, bool):
+        raise ValueError("Preço inválido.")
 
     try:
         preco = Decimal(str(preco))
@@ -44,10 +52,11 @@ def cadastrar_produto(usuario_id, nome, descricao, preco, estoque=0):
         raise ValueError("Preço inválido.")
     if preco < 0:
         raise ValueError("O preço não pode ser negativo.")
+    if preco.as_tuple().exponent < -2:
+        raise ValueError("O preço deve ter no máximo duas casas decimais.")
 
-    if descricao is not None and not isinstance(descricao, str):
-        raise ValueError("A descrição deve ser um texto.")
-
+    if isinstance(estoque, bool):
+        raise ValueError("O estoque deve ser um número inteiro igual ou maior que zero.")
     try:
         estoque_decimal = Decimal(str(estoque))
     except (InvalidOperation, ValueError, TypeError) as erro:
