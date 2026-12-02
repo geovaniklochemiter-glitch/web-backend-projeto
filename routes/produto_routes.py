@@ -1,6 +1,8 @@
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
+from pydantic import ValidationError
 
 from controllers.produto_controller import (
+    DadosProdutoEntrada,
     buscar_produto_por_id,
     cadastrar_produto,
     listar_produtos,
@@ -61,22 +63,16 @@ def criar_produto():
     if not isinstance(dados, dict):
         return jsonify({"erro": "Envie os dados do produto em formato JSON."}), 400
 
-    nome = dados.get("nome")
-    preco = dados.get("preco")
-
-    if not isinstance(nome, str) or not nome.strip():
-        return jsonify({"erro": "O nome do produto é obrigatório."}), 400
-    if preco is None or preco == "":
-        return jsonify({"erro": "O preço do produto é obrigatório."}), 400
+    try:
+        dados_produto = DadosProdutoEntrada.model_validate(dados)
+    except ValidationError as erro:
+        return jsonify({
+            "erro": "Dados do produto inválidos.",
+            "detalhes": erro.errors(include_url=False, include_input=False),
+        }), 400
 
     try:
-        produto = cadastrar_produto(
-            usuario_id,
-            nome,
-            dados.get("descricao"),
-            preco,
-            dados.get("estoque", 0),
-        )
+        produto = cadastrar_produto(usuario_id, dados_produto)
     except ValueError as erro:
         return jsonify({"erro": str(erro)}), 400
     except RuntimeError as erro:

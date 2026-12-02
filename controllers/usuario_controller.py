@@ -1,7 +1,11 @@
 from werkzeug.security import generate_password_hash, check_password_hash
-import re
+from pydantic import BaseModel, EmailStr, Field, ValidationError
 
 from models.usuario import Usuario
+
+
+class DadosEmailUsuario(BaseModel):
+    email: EmailStr = Field(max_length=100)
 
 
 def cadastrar_usuario(nome, email, senha):
@@ -14,8 +18,10 @@ def cadastrar_usuario(nome, email, senha):
 
     if len(nome) < 2:
         raise ValueError("O nome deve ter pelo menos 2 caracteres.")
-    if len(email) > 100 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
-        raise ValueError("Informe um email válido.")
+    try:
+        email = DadosEmailUsuario(email=email).email
+    except ValidationError as erro:
+        raise ValueError("Informe um email válido.") from erro
     if len(senha) < 6:
         raise ValueError("A senha deve ter pelo menos 6 caracteres.")
 

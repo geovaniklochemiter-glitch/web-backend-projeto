@@ -8,6 +8,8 @@ sessão por cookie e uma interface para consultar e cadastrar produtos.
 
 - Python 3.12
 - Flask
+- Pydantic 2
+- email-validator
 - MySQL 8.4
 - mysql-connector-python
 - Docker e Docker Compose
@@ -32,7 +34,6 @@ sessão por cookie e uma interface para consultar e cadastrar produtos.
 ├── docker-compose.yml        # Serviços da aplicação e do MySQL
 ├── Dockerfile                # Ambiente da aplicação
 ├── requirements.txt          # Dependências Python
-├── test_auth.py              # Testes de integração
 ├── controllers/              # Regras de negócio e validações
 ├── database/                 # Conexão com o banco MySQL
 ├── models/                   # Operações de dados
@@ -210,25 +211,6 @@ curl.exe -i -b cookies.txt http://localhost:5000/produtos/1
 - Sem login, as rotas JSON retornam `401`.
 - Dados inválidos no cadastro retornam `400`.
 - Um produto inexistente retorna `404`.
-
-## Testes
-
-Os testes são executados dentro do container da aplicação. Primeiro, mantenha
-os serviços em execução:
-
-```powershell
-docker compose up -d --build
-```
-
-Depois, execute:
-
-```powershell
-docker compose exec app python test_auth.py
-```
-
-Os testes cobrem cadastro, login correto e incorreto, hash da senha, sessão,
-logout, proteção de rotas, login JSON, validação de dados e operações de
-produtos.
 
 ## Segurança
 
