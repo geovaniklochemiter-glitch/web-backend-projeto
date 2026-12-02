@@ -4,12 +4,25 @@ import mysql.connector
 
 
 def obter_conexao():
+    configuracao = {
+        "DB_HOST": os.getenv("DB_HOST"),
+        "DB_USER": os.getenv("DB_USER"),
+        "DB_PASSWORD": os.getenv("DB_PASSWORD"),
+        "DB_NAME": os.getenv("DB_NAME"),
+        "DB_PORT": os.getenv("DB_PORT"),
+    }
+    ausentes = [nome for nome, valor in configuracao.items() if valor is None]
+    if ausentes:
+        raise RuntimeError(
+            "Variáveis de ambiente não definidas: " + ", ".join(ausentes)
+        )
+
     return mysql.connector.connect(
-        host=os.getenv("MYSQL_HOST", "localhost"),
-        port=int(os.getenv("MYSQL_PORT", "3306")),
-        user=os.getenv("MYSQL_USER", "root"),
-        password=os.getenv("MYSQL_PASSWORD", ""),
-        database=os.getenv("MYSQL_DATABASE", "marketplace_db"),
+        host=configuracao["DB_HOST"],
+        port=int(configuracao["DB_PORT"]),
+        user=configuracao["DB_USER"],
+        password=configuracao["DB_PASSWORD"],
+        database=configuracao["DB_NAME"],
     )
 
 

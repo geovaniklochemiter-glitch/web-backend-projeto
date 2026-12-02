@@ -3,12 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Marketplace simples</title>
+    <title>GR Sports</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
     <header class="topo">
-        <a class="marca" href="{{ url_for('usuarios.index') }}">Marketplace</a>
+        <a class="marca" href="{{ url_for('usuarios.index') }}">GR Sports</a>
         <nav aria-label="Navegação principal">
             {% if session.usuario_id %}
                 <a href="{{ url_for('produtos.pagina_produtos') }}">Produtos</a>
@@ -36,9 +36,9 @@
             </section>
         {% else %}
             <section class="cartao apresentacao">
-                <p class="etiqueta">Projeto de marketplace</p>
-                <h1>Bem-vindo ao Marketplace</h1>
-                <p>Um espaço simples para conhecer e cadastrar produtos.</p>
+                <p class="etiqueta">Loja de artigos esportivos</p>
+                <h1>Bem-vindo à GR Sports</h1>
+                <p>Encontre e cadastre seus produtos esportivos.</p>
                 <div class="acoes">
                     <a class="botao" href="{{ url_for('usuarios.login') }}">Entrar</a>
                     <a class="botao botao-secundario" href="{{ url_for('usuarios.cadastro') }}">Criar uma conta</a>

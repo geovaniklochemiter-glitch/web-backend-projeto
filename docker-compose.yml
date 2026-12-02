@@ -4,11 +4,11 @@ services:
     ports:
       - "5000:5000"
     environment:
-      MYSQL_HOST: db
-      MYSQL_PORT: 3306
-      MYSQL_DATABASE: marketplace_db
-      MYSQL_USER: marketplace
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-marketplace_local}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: marketplace_db
+      DB_USER: marketplace
+      DB_PASSWORD: ${MYSQL_PASSWORD:-marketplace_local}
       SECRET_KEY: ${SECRET_KEY:-local-dev-secret}
       FLASK_DEBUG: ${FLASK_DEBUG:-0}
     depends_on:

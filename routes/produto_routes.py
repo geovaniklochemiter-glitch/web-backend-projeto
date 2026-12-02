@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
 from controllers.produto_controller import (
     buscar_produto_por_id,
@@ -9,25 +9,53 @@ from controllers.produto_controller import (
 
 produto_bp = Blueprint("produtos", __name__)
 
+def exigir_login_json():
+    if not session.get("usuario_id"):
+        return jsonify({
+            "erro": "Acesso não autorizado.",
+            "mensagem": "Faça login para acessar os produtos."
+        }), 401
+    return None
+
+
+@produto_bp.route("/produtos/pagina", methods=["GET"])
+def pagina_produtos():
+    if not session.get("usuario_id"):
+        return redirect(url_for("usuarios.login"))
+    return render_template("produtos.html")
+
 
 @produto_bp.route("/produtos", methods=["GET"])
 def obter_produtos():
-    return jsonify(listar_produtos()), 200
+    bloqueio = exigir_login_json()
+    if bloqueio:
+        return bloqueio
+    try:
+        return jsonify(listar_produtos()), 200
+    except RuntimeError as erro:
+        return jsonify({"erro": str(erro)}), 500
 
 
 @produto_bp.route("/produtos/<int:produto_id>", methods=["GET"])
 def obter_produto(produto_id):
-    produto = buscar_produto_por_id(produto_id)
-    if not produto:
-        return jsonify({"erro": "Produto não encontrado."}), 404
-    return jsonify(produto), 200
+    bloqueio = exigir_login_json()
+    if bloqueio:
+        return bloqueio
+    try:
+        produto = buscar_produto_por_id(produto_id)
+        if not produto:
+            return jsonify({"erro": "Produto não encontrado."}), 404
+        return jsonify(produto), 200
+    except RuntimeError as erro:
+        return jsonify({"erro": str(erro)}), 500
 
 
 @produto_bp.route("/produtos", methods=["POST"])
 def criar_produto():
-    usuario_id = session.get("usuario_id")
-    if not usuario_id:
-        return jsonify({"erro": "Acesso não autorizado. Faça login para cadastrar produtos."}), 401
+    bloqueio = exigir_login_json()
+    if bloqueio:
+        return bloqueio
+    usuario_id = session["usuario_id"]
 
     dados = request.get_json(silent=True)
     if not isinstance(dados, dict):
@@ -51,5 +79,7 @@ def criar_produto():
         )
     except ValueError as erro:
         return jsonify({"erro": str(erro)}), 400
+    except RuntimeError as erro:
+        return jsonify({"erro": str(erro)}), 500
 
     return jsonify(produto), 201

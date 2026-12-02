@@ -12,6 +12,18 @@ app.register_blueprint(usuario_bp)
 app.register_blueprint(produto_bp)
 
 
+@app.errorhandler(404)
+def pagina_nao_encontrada(erro):
+    if __import__("flask").request.path.startswith("/produtos"):
+        return {"erro": "Recurso não encontrado."}, 404
+    return {"erro": "Página não encontrada."}, 404
+
+
+@app.errorhandler(500)
+def erro_interno(erro):
+    return {"erro": "Erro interno do servidor."}, 500
+
+
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
