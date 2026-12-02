@@ -1,115 +1,155 @@
-# GR Sports — API Web Back-End
+# GR Sports
 
-Projeto acadêmico de uma loja de artigos esportivos, desenvolvido com Flask e
-MySQL. A aplicação oferece cadastro e login de usuários, gerenciamento de
-produtos por uma API JSON e páginas simples para interação com essas
-funcionalidades.
-
-## Executar com Docker
-
-Requisitos: Docker Desktop com o Compose habilitado.
-
-Na raiz do projeto, execute:
-
-```sh
-docker compose up --build
-```
-
-A aplicação estará disponível em <http://localhost:5000>. O serviço MySQL
-inicializa as tabelas automaticamente usando `banco.sql`; os dados ficam
-persistidos no volume `mysql_data` mesmo após parar os containers.
-
-Para encerrar:
-
-```sh
-docker compose down
-```
-
-Para apagar também os dados persistidos do banco:
-
-```sh
-docker compose down --volumes
-```
-
-As senhas padrão do Compose são apenas para desenvolvimento local. Configure
-`MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` e `SECRET_KEY` no ambiente antes de
-usar fora da máquina local. O banco não publica uma porta no host; a aplicação
-se conecta a ele pela rede interna do Compose.
-
-## Funcionalidades
-
-- Cadastro de usuários e autenticação por e-mail e senha.
-- Senhas armazenadas com hash.
-- Login pela interface web ou pela API JSON.
-- Sessão autenticada usada para proteger as rotas de produtos.
-- Consulta de produtos e cadastro de novos produtos.
-- Validação de entradas e respostas JSON com códigos HTTP apropriados.
-- Relacionamento entre produtos e seus usuários no MySQL.
+Aplicação web acadêmica de uma loja de artigos esportivos, desenvolvida em
+Python com Flask e MySQL. O projeto possui cadastro e autenticação de usuários,
+sessão por cookie e uma interface para consultar e cadastrar produtos.
 
 ## Tecnologias
 
-- Python
+- Python 3.12
 - Flask
-- MySQL
-- `mysql-connector-python`
+- MySQL 8.4
+- mysql-connector-python
+- Docker e Docker Compose
+
+## Funcionalidades
+
+- Cadastro de usuários com validação de nome, email e senha.
+- Armazenamento seguro da senha por meio de hash.
+- Login pela interface web e pela API JSON.
+- Sessão autenticada para acessar a área de produtos.
+- Cadastro, listagem e consulta de produtos.
+- Validação de preço e estoque.
+- Associação de cada produto ao usuário que realizou o cadastro.
+- Respostas JSON e mensagens apropriadas para erros HTTP.
 
 ## Estrutura do projeto
 
 ```text
 .
-├── app.py
-├── banco.sql
-├── controllers/
-│   ├── produto_controller.py
-│   └── usuario_controller.py
-├── database/
-│   └── conexao.py
-├── models/
-│   ├── produto.py
-│   └── usuario.py
-├── routes/
-│   ├── produto_routes.py
-│   └── usuario_routes.py
+├── app.py                    # Configuração da aplicação Flask
+├── banco.sql                 # Criação do banco e das tabelas
+├── docker-compose.yml        # Serviços da aplicação e do MySQL
+├── Dockerfile                # Ambiente da aplicação
+├── requirements.txt          # Dependências Python
+├── test_auth.py              # Testes de integração
+├── controllers/              # Regras de negócio e validações
+├── database/                 # Conexão com o banco MySQL
+├── models/                   # Operações de dados
+├── routes/                   # Rotas web e API
 ├── static/
-├── templates/
-└── test_auth.py
+│   ├── css/
+│   └── js/
+└── templates/                # Páginas HTML
 ```
 
-O projeto segue uma organização MVC: as rotas recebem as requisições HTTP, os
-controllers aplicam validações e regras de negócio, e os models acessam o
-banco de dados.
+O projeto usa uma organização próxima ao MVC: as rotas recebem as requisições,
+os controllers aplicam as regras e os models executam as operações no MySQL.
+
+## Executar com Docker
+
+### Pré-requisitos
+
+- Docker Desktop com Docker Compose habilitado.
+
+Na raiz do projeto, execute:
+
+```powershell
+docker compose up --build
+```
+
+A aplicação ficará disponível em <http://localhost:5000>.
+
+Na primeira inicialização, o MySQL usa `banco.sql` para criar o banco
+`marketplace_db` e as tabelas `usuarios` e `produtos`. Os dados são preservados
+no volume `mysql_data`.
+
+Para encerrar os containers:
+
+```powershell
+docker compose down
+```
+
+Para encerrar e apagar também os dados persistidos:
+
+```powershell
+docker compose down --volumes
+```
+
+## Executar localmente
+
+É necessário ter Python 3.12 e uma instância MySQL disponíveis.
+
+1. Instale as dependências:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+2. Configure as variáveis de ambiente no PowerShell:
+
+```powershell
+$env:DB_HOST="localhost"
+$env:DB_PORT="3306"
+$env:DB_NAME="marketplace_db"
+$env:DB_USER="marketplace"
+$env:DB_PASSWORD="marketplace_local"
+$env:SECRET_KEY="uma-chave-local-segura"
+```
+
+3. Execute o conteúdo de `banco.sql` no MySQL e inicie o servidor:
+
+```powershell
+python app.py
+```
+
+## Variáveis de ambiente
+
+| Variável | Uso | Valor padrão no Compose |
+|---|---|---|
+| `DB_HOST` | Host do banco | `db` |
+| `DB_PORT` | Porta do banco | `3306` |
+| `DB_NAME` | Nome do banco | `marketplace_db` |
+| `DB_USER` | Usuário do banco | `marketplace` |
+| `DB_PASSWORD` | Senha do banco | `marketplace_local` |
+| `SECRET_KEY` | Assinatura da sessão Flask | `local-dev-secret` |
+| `FLASK_DEBUG` | Habilita o modo debug | `0` |
+
+No Docker Compose, `MYSQL_PASSWORD` substitui a senha padrão usada pelo
+aplicativo e pelo usuário MySQL. `MYSQL_ROOT_PASSWORD` define a senha
+administrativa do MySQL.
+
+As senhas padrão destinam-se apenas ao desenvolvimento local. Use valores
+fortes e únicos ao publicar a aplicação.
 
 ## Rotas
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | `GET` | `/` | Público | Página inicial |
-| `GET`, `POST` | `/cadastro` | Público | Formulário e cadastro de usuário |
-| `GET`, `POST` | `/login` | Público | Formulário e login tradicional |
-| `POST` | `/api/login` | Público | Login com requisição e resposta JSON |
-| `GET` | `/logout` | Sessão | Encerra a sessão pela interface web |
+| `GET`, `POST` | `/cadastro` | Público | Cadastro de usuário |
+| `GET`, `POST` | `/login` | Público | Login pela interface web |
+| `POST` | `/api/login` | Público | Login por JSON |
+| `GET` | `/logout` | Sessão | Encerrar sessão |
 | `GET` | `/produtos/pagina` | Sessão | Página web de produtos |
-| `GET` | `/produtos` | Sessão | Lista produtos em JSON |
-| `GET` | `/produtos/<id>` | Sessão | Consulta um produto em JSON |
-| `POST` | `/produtos` | Sessão | Cadastra um produto usando JSON |
+| `GET` | `/produtos` | Sessão | Listar produtos em JSON |
+| `GET` | `/produtos/<id>` | Sessão | Consultar um produto em JSON |
+| `POST` | `/produtos` | Sessão | Cadastrar um produto por JSON |
 
-As rotas da API de produtos exigem uma sessão autenticada. O login cria essa
-sessão e o navegador a mantém usando um cookie; não é usado token JWT.
+A autenticação usa a sessão do Flask com um cookie no navegador. Não é usado
+token JWT.
 
-## Exemplos da API JSON
+## Exemplos da API
 
-### Login
+### Login JSON
 
-Envie `POST /api/login` com `Content-Type: application/json`:
-
-```json
-{
-  "email": "usuario@exemplo.com",
-  "senha": "sua_senha"
-}
+```powershell
+curl.exe -i -c cookies.txt -H "Content-Type: application/json" `
+  -d '{\"email\":\"usuario@exemplo.com\",\"senha\":\"senha123\"}' `
+  http://localhost:5000/api/login
 ```
 
-Resposta de sucesso (`200`):
+Resposta de sucesso, `200 OK`:
 
 ```json
 {
@@ -122,52 +162,80 @@ Resposta de sucesso (`200`):
 }
 ```
 
-O cookie de sessão retornado no login deve ser enviado nas próximas chamadas
-que exigem autenticação. Credenciais inválidas retornam `401`; JSON inválido ou
-campos ausentes retornam `400`.
+Credenciais inválidas retornam `401 Unauthorized`. JSON inválido ou campos
+obrigatórios ausentes retornam `400 Bad Request`.
 
 ### Cadastrar produto
 
-Com uma sessão autenticada, envie `POST /produtos`:
+O cookie retornado pelo login deve ser enviado nas próximas requisições:
+
+```powershell
+curl.exe -i -b cookies.txt -H "Content-Type: application/json" `
+  -d '{\"nome\":\"Camisa esportiva\",\"descricao\":\"Camisa para treino\",\"preco\":\"79.90\",\"estoque\":10}' `
+  http://localhost:5000/produtos
+```
+
+Resposta de sucesso, `201 Created`:
 
 ```json
 {
-  "nome": "Camisa esportiva",
+  "id": 1,
+  "codigo": "PROD-ABC123",
+  "usuario_id": 1,
+  "titulo": "Camisa esportiva",
   "descricao": "Camisa para treino",
   "preco": "79.90",
-  "estoque": 10
+  "estoque": 10,
+  "categoria": null,
+  "estado": "SP",
+  "imagem_url": null,
+  "cor_principal": "#0b7a3b",
+  "cor_secundaria": "#ffffff",
+  "padrao": "v"
 }
 ```
 
-Uma inserção bem-sucedida retorna `201` e os dados do produto em JSON. O
-`usuario_id` é obtido da sessão, não do corpo da requisição.
+O campo enviado no cadastro é `nome`; a resposta JSON representa esse valor no
+campo `titulo`. O `usuario_id` é obtido da sessão.
 
 ### Consultar produtos
 
-- `GET /produtos` retorna uma lista JSON.
-- `GET /produtos/1` retorna o produto com o identificador informado.
+```powershell
+curl.exe -i -b cookies.txt http://localhost:5000/produtos
+curl.exe -i -b cookies.txt http://localhost:5000/produtos/1
+```
 
-Requisições sem login retornam `401`. Campos inválidos retornam `400`; produto
-inexistente retorna `404`.
+- `GET /produtos` retorna um array de produtos.
+- `GET /produtos/1` retorna o produto solicitado.
+- Sem login, as rotas JSON retornam `401`.
+- Dados inválidos no cadastro retornam `400`.
+- Um produto inexistente retorna `404`.
 
 ## Testes
 
-Com os containers em execução, execute os testes dentro do container da
-aplicação:
+Os testes são executados dentro do container da aplicação. Primeiro, mantenha
+os serviços em execução:
+
+```powershell
+docker compose up -d --build
+```
+
+Depois, execute:
 
 ```powershell
 docker compose exec app python test_auth.py
 ```
 
-Os testes de integração verificam cadastro, login correto e incorreto, hash da
-senha, acesso sem login, validação de dados, login JSON, inserção e consulta de
-produtos e formato das respostas. Eles criam dados temporários no banco e os
-removem ao final.
+Os testes cobrem cadastro, login correto e incorreto, hash da senha, sessão,
+logout, proteção de rotas, login JSON, validação de dados e operações de
+produtos.
 
-## Segurança e configuração
+## Segurança
 
-- As credenciais padrão do Compose são apenas para desenvolvimento local.
-- Use uma `SECRET_KEY` aleatória e privada fora do ambiente local.
-- Não habilite debug ao publicar a aplicação.
-- As senhas são armazenadas com hash, não em texto simples.
-- O cadastro de produtos exige sessão autenticada e valida os campos recebidos.
+- Não utilize as credenciais padrão fora de ambiente local.
+- Configure uma `SECRET_KEY` aleatória em produção.
+- Não habilite `FLASK_DEBUG` em produção.
+- As senhas são armazenadas com hash.
+- A área de produtos exige autenticação.
+- O preço deve ser não negativo e possuir no máximo duas casas decimais.
+- O estoque deve ser um número inteiro maior ou igual a zero.
