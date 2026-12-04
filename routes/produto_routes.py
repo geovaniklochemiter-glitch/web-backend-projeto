@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
 from pydantic import ValidationError
 
 from controllers.produto_controller import (
@@ -7,6 +7,7 @@ from controllers.produto_controller import (
     cadastrar_produto,
     listar_produtos,
 )
+from extensions import limiter
 
 
 produto_bp = Blueprint("produtos", __name__)
@@ -34,8 +35,9 @@ def obter_produtos():
         return bloqueio
     try:
         return jsonify(listar_produtos()), 200
-    except RuntimeError as erro:
-        return jsonify({"erro": str(erro)}), 500
+    except RuntimeError:
+        current_app.logger.exception("Falha ao listar produtos.")
+        return jsonify({"erro": "Não foi possível listar os produtos."}), 500
 
 
 @produto_bp.route("/produtos/<int:produto_id>", methods=["GET"])
@@ -48,11 +50,13 @@ def obter_produto(produto_id):
         if not produto:
             return jsonify({"erro": "Produto não encontrado."}), 404
         return jsonify(produto), 200
-    except RuntimeError as erro:
-        return jsonify({"erro": str(erro)}), 500
+    except RuntimeError:
+        current_app.logger.exception("Falha ao consultar produto.")
+        return jsonify({"erro": "Não foi possível consultar o produto."}), 500
 
 
 @produto_bp.route("/produtos", methods=["POST"])
+@limiter.limit("20 per minute")
 def criar_produto():
     bloqueio = exigir_login_json()
     if bloqueio:
@@ -75,7 +79,8 @@ def criar_produto():
         produto = cadastrar_produto(usuario_id, dados_produto)
     except ValueError as erro:
         return jsonify({"erro": str(erro)}), 400
-    except RuntimeError as erro:
-        return jsonify({"erro": str(erro)}), 500
+    except RuntimeError:
+        current_app.logger.exception("Falha ao cadastrar produto.")
+        return jsonify({"erro": "Não foi possível cadastrar o produto."}), 500
 
     return jsonify(produto), 201

@@ -1,9 +1,10 @@
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, jsonify, render_template, request, session
 
 from controllers.usuario_controller import (
     autenticar_usuario,
     cadastrar_usuario,
 )
+from extensions import limiter
 
 
 usuario_bp = Blueprint("usuarios", __name__)
@@ -21,55 +22,52 @@ def index():
     return render_template("index.html")
 
 
-@usuario_bp.route("/cadastro", methods=["GET", "POST"])
+@usuario_bp.route("/cadastro", methods=["GET"])
 def cadastro():
-    if request.method == "POST":
-        nome = request.form.get("nome", "")
-        email = request.form.get("email", "")
-        senha = request.form.get("senha", "")
-        confirmar_senha = request.form.get("confirmar_senha", "")
-
-        if senha != confirmar_senha:
-            flash("As senhas não coincidem.", "erro")
-            return render_template("cadastro.html")
-
-        try:
-            cadastrar_usuario(nome, email, senha)
-        except (ValueError, RuntimeError) as erro:
-            flash(str(erro), "erro")
-            return render_template("cadastro.html")
-
-        flash("Cadastro realizado com sucesso.", "sucesso")
-        return redirect(url_for("usuarios.login"))
-
     return render_template("cadastro.html")
 
 
-@usuario_bp.route("/login", methods=["GET", "POST"])
+@usuario_bp.route("/login", methods=["GET"])
 def login():
-    if request.method == "POST":
-        email = request.form.get("email", "")
-        senha = request.form.get("senha", "")
-
-        try:
-            usuario = autenticar_usuario(email, senha)
-        except ValueError as erro:
-            flash(str(erro), "erro")
-            return render_template("login.html")
-
-        if not usuario:
-            flash("E-mail ou senha inválidos.", "erro")
-            return render_template("login.html")
-
-        iniciar_sessao(usuario)
-        flash("Login realizado com sucesso.", "sucesso")
-        return redirect(url_for("usuarios.index"))
-
     return render_template("login.html")
 
 
-@usuario_bp.route("/api/login", methods=["POST"])
-def login_api():
+@usuario_bp.route("/usuarios", methods=["POST"])
+@limiter.limit("5 per hour")
+def criar_usuario():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Envie os dados do usuário em formato JSON."}), 400
+
+    try:
+        usuario = cadastrar_usuario(
+            dados.get("nome"),
+            dados.get("email"),
+            dados.get("senha"),
+        )
+    except ValueError as erro:
+        return jsonify({"erro": str(erro)}), 400
+    except RuntimeError:
+        current_app.logger.exception("Falha ao cadastrar usuário pela API.")
+        return jsonify({"erro": "Não foi possível cadastrar o usuário."}), 500
+
+    return jsonify({
+        "mensagem": "Usuário cadastrado com sucesso.",
+        "usuario": {
+            "id": usuario.id,
+            "nome": usuario.nome,
+            "email": usuario.email,
+        },
+    }), 201
+
+
+@usuario_bp.route("/session", methods=["POST", "DELETE"])
+@limiter.limit("5 per minute", methods=["POST"], scope="login")
+def session_api():
+    if request.method == "DELETE":
+        session.clear()
+        return jsonify({"mensagem": "Sessão encerrada."}), 200
+
     dados = request.get_json(silent=True)
     if not isinstance(dados, dict):
         return jsonify({"erro": "Envie email e senha em formato JSON."}), 400
@@ -83,25 +81,21 @@ def login_api():
 
     try:
         usuario = autenticar_usuario(email, senha)
+    except ValueError as erro:
+        return jsonify({"erro": str(erro)}), 400
     except RuntimeError:
-        return jsonify({"erro": "Não foi possível realizar o login."}), 500
+        current_app.logger.exception("Falha ao criar sessão do usuário.")
+        return jsonify({"erro": "Não foi possível criar a sessão."}), 500
 
     if not usuario:
         return jsonify({"erro": "E-mail ou senha inválidos."}), 401
 
     iniciar_sessao(usuario)
     return jsonify({
-        "mensagem": "Login realizado com sucesso.",
+        "mensagem": "Sessão criada com sucesso.",
         "usuario": {
             "id": usuario.id,
             "nome": usuario.nome,
             "email": usuario.email,
         },
     }), 200
-
-
-@usuario_bp.route("/logout")
-def logout():
-    session.clear()
-    flash("Logout realizado com sucesso.", "sucesso")
-    return redirect(url_for("usuarios.login"))

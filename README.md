@@ -8,6 +8,7 @@ sessão por cookie e uma interface para consultar e cadastrar produtos.
 
 - Python 3.12
 - Flask
+- Flask-Limiter
 - Pydantic 2
 - email-validator
 - MySQL 8.4
@@ -22,8 +23,10 @@ sessão por cookie e uma interface para consultar e cadastrar produtos.
 - Sessão autenticada para acessar a área de produtos.
 - Cadastro, listagem e consulta de produtos.
 - Validação de preço e estoque.
+- Validação de URL HTTP(S) de imagem enviada pela API.
 - Associação de cada produto ao usuário que realizou o cadastro.
 - Respostas JSON e mensagens apropriadas para erros HTTP.
+- Limitação de tentativas de login, cadastro e criação de produtos.
 
 ## Estrutura do projeto
 
@@ -113,8 +116,11 @@ python app.py
 | `DB_NAME` | Nome do banco | `marketplace_db` |
 | `DB_USER` | Usuário do banco | `marketplace` |
 | `DB_PASSWORD` | Senha do banco | `marketplace_local` |
-| `SECRET_KEY` | Assinatura da sessão Flask | `local-dev-secret` |
+| `SECRET_KEY` | Assinatura da sessão Flask | Fallback local de desenvolvimento |
+| `APP_ENV` | Ambiente da aplicação; use `production` em produção | `development` |
 | `FLASK_DEBUG` | Habilita o modo debug | `0` |
+| `SESSION_COOKIE_SECURE` | Envia o cookie de sessão somente por HTTPS quando `1` | `0` |
+| `RATELIMIT_STORAGE_URI` | Armazenamento compartilhado para limites de requisições | `memory://` |
 
 No Docker Compose, `MYSQL_PASSWORD` substitui a senha padrão usada pelo
 aplicativo e pelo usuário MySQL. `MYSQL_ROOT_PASSWORD` define a senha
@@ -128,33 +134,35 @@ fortes e únicos ao publicar a aplicação.
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | `GET` | `/` | Público | Página inicial |
-| `GET`, `POST` | `/cadastro` | Público | Cadastro de usuário |
-| `GET`, `POST` | `/login` | Público | Login pela interface web |
-| `POST` | `/api/login` | Público | Login por JSON |
-| `GET` | `/logout` | Sessão | Encerrar sessão |
+| `GET` | `/cadastro` | Público | Página de cadastro |
+| `GET` | `/login` | Público | Página de login |
+| `POST` | `/usuarios` | Público | Cadastrar usuário por JSON |
+| `POST` | `/session` | Público | Criar sessão por JSON |
+| `DELETE` | `/session` | Sessão | Encerrar sessão |
 | `GET` | `/produtos/pagina` | Sessão | Página web de produtos |
 | `GET` | `/produtos` | Sessão | Listar produtos em JSON |
 | `GET` | `/produtos/<id>` | Sessão | Consultar um produto em JSON |
 | `POST` | `/produtos` | Sessão | Cadastrar um produto por JSON |
 
-A autenticação usa a sessão do Flask com um cookie no navegador. Não é usado
-token JWT.
+As páginas HTML são apenas a interface. O cadastro e a autenticação usam a API
+JSON; `POST /session` cria a sessão e `DELETE /session` a encerra. A sessão do
+Flask é mantida por cookie no navegador, sem token JWT.
 
 ## Exemplos da API
 
-### Login JSON
+### Cadastrar usuário
 
 ```powershell
-curl.exe -i -c cookies.txt -H "Content-Type: application/json" `
-  -d '{\"email\":\"usuario@exemplo.com\",\"senha\":\"senha123\"}' `
-  http://localhost:5000/api/login
+curl.exe -i -H "Content-Type: application/json" `
+  -d '{\"nome\":\"Nome do usuário\",\"email\":\"usuario@exemplo.com\",\"senha\":\"senha123\"}' `
+  http://localhost:5000/usuarios
 ```
 
-Resposta de sucesso, `200 OK`:
+Resposta de sucesso, `201 Created`:
 
 ```json
 {
-  "mensagem": "Login realizado com sucesso.",
+  "mensagem": "Usuário cadastrado com sucesso.",
   "usuario": {
     "id": 1,
     "nome": "Nome do usuário",
@@ -163,8 +171,27 @@ Resposta de sucesso, `200 OK`:
 }
 ```
 
-Credenciais inválidas retornam `401 Unauthorized`. JSON inválido ou campos
-obrigatórios ausentes retornam `400 Bad Request`.
+JSON inválido ou campos inválidos retornam `400 Bad Request`.
+
+### Criar sessão (login)
+
+```powershell
+curl.exe -i -c cookies.txt -H "Content-Type: application/json" `
+  -d '{\"email\":\"usuario@exemplo.com\",\"senha\":\"senha123\"}' `
+  http://localhost:5000/session
+```
+
+Uma autenticação bem-sucedida retorna `200 OK` e define o cookie de sessão.
+Credenciais inválidas retornam `401 Unauthorized`; dados inválidos retornam
+`400 Bad Request`.
+
+Para encerrar a sessão:
+
+```powershell
+curl.exe -i -b cookies.txt -X DELETE http://localhost:5000/session
+```
+
+A resposta de encerramento é JSON com status `200 OK`.
 
 ### Cadastrar produto
 
@@ -172,9 +199,12 @@ O cookie retornado pelo login deve ser enviado nas próximas requisições:
 
 ```powershell
 curl.exe -i -b cookies.txt -H "Content-Type: application/json" `
-  -d '{\"nome\":\"Camisa esportiva\",\"descricao\":\"Camisa para treino\",\"preco\":\"79.90\",\"estoque\":10}' `
+  -d '{\"nome\":\"Camisa esportiva\",\"descricao\":\"Camisa para treino\",\"preco\":\"79.90\",\"estoque\":10,\"imagem_url\":\"https://exemplo.com/camisa.jpg\"}' `
   http://localhost:5000/produtos
 ```
+
+`imagem_url` é opcional na API. Se enviado, precisa ser HTTP(S) e ter até 255
+caracteres. O formulário web também oferece esse campo.
 
 Resposta de sucesso, `201 Created`:
 
@@ -189,7 +219,7 @@ Resposta de sucesso, `201 Created`:
   "estoque": 10,
   "categoria": null,
   "estado": "SP",
-  "imagem_url": null,
+  "imagem_url": "https://exemplo.com/camisa.jpg",
   "cor_principal": "#0b7a3b",
   "cor_secundaria": "#ffffff",
   "padrao": "v"
@@ -216,8 +246,16 @@ curl.exe -i -b cookies.txt http://localhost:5000/produtos/1
 
 - Não utilize as credenciais padrão fora de ambiente local.
 - Configure uma `SECRET_KEY` aleatória em produção.
+- Defina `APP_ENV=production` em produção. A aplicação então exige `SECRET_KEY`,
+  `SESSION_COOKIE_SECURE=1` e um armazenamento compartilhado para o limitador,
+  como Redis via `RATELIMIT_STORAGE_URI`.
 - Não habilite `FLASK_DEBUG` em produção.
 - As senhas são armazenadas com hash.
 - A área de produtos exige autenticação.
+- Dados exibidos em HTML são escapados pelo Jinja e inseridos no navegador como
+  texto, não como HTML.
+- As respostas incluem cabeçalhos básicos contra conteúdo ativo e clickjacking.
+- Login, cadastro e criação de produtos têm limites por endereço IP: 5 logins
+  por minuto, 5 cadastros por hora e 20 produtos por minuto.
 - O preço deve ser não negativo e possuir no máximo duas casas decimais.
 - O estoque deve ser um número inteiro maior ou igual a zero.

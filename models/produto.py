@@ -36,7 +36,7 @@ class Produto:
         self.padrao = padrao
 
     @classmethod
-    def criar(cls, usuario_id, nome, descricao, preco, estoque=0):
+    def criar(cls, usuario_id, nome, descricao, preco, estoque=0, imagem_url=None):
         conexao = obter_conexao()
         try:
             cursor = conexao.cursor()
@@ -44,10 +44,10 @@ class Produto:
             cursor.execute(
                 """
                 INSERT INTO produtos
-                    (codigo, titulo, usuario_id, descricao, preco, estoque, estado)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    (codigo, titulo, usuario_id, descricao, preco, estoque, estado, imagem_url)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
-                (codigo, nome, usuario_id, descricao, preco, estoque, "SP"),
+                (codigo, nome, usuario_id, descricao, preco, estoque, "SP", imagem_url),
             )
             conexao.commit()
             return cls.buscar_por_id(cursor.lastrowid)

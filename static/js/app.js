@@ -1,3 +1,118 @@
+const formularioLogin = document.getElementById("form-login");
+
+if (formularioLogin) {
+    const mensagemLogin = document.getElementById("mensagem-login");
+
+    formularioLogin.addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+        mensagemLogin.textContent = "Entrando...";
+        mensagemLogin.className = "mensagem";
+
+        const dados = {
+            email: formularioLogin.elements.email.value,
+            senha: formularioLogin.elements.senha.value
+        };
+
+        try {
+            const resposta = await fetch(formularioLogin.action, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(dados)
+            });
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                mensagemLogin.textContent = resultado.erro || "Não foi possível entrar.";
+                mensagemLogin.className = "mensagem erro";
+                return;
+            }
+
+            window.location.assign("/");
+        } catch (erro) {
+            mensagemLogin.textContent = "Não foi possível conectar ao servidor.";
+            mensagemLogin.className = "mensagem erro";
+        }
+    });
+}
+
+const formularioCadastro = document.getElementById("form-cadastro");
+
+if (formularioCadastro) {
+    const mensagemCadastro = document.getElementById("mensagem-cadastro");
+
+    formularioCadastro.addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+        mensagemCadastro.textContent = "Cadastrando...";
+        mensagemCadastro.className = "mensagem";
+
+        const senha = formularioCadastro.elements.senha.value;
+        const confirmarSenha = formularioCadastro.elements.confirmar_senha.value;
+        if (senha !== confirmarSenha) {
+            mensagemCadastro.textContent = "As senhas não coincidem.";
+            mensagemCadastro.className = "mensagem erro";
+            return;
+        }
+
+        const dados = {
+            nome: formularioCadastro.elements.nome.value,
+            email: formularioCadastro.elements.email.value,
+            senha: senha
+        };
+
+        try {
+            const resposta = await fetch(formularioCadastro.action, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(dados)
+            });
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                mensagemCadastro.textContent = resultado.erro || "Não foi possível cadastrar.";
+                mensagemCadastro.className = "mensagem erro";
+                return;
+            }
+
+            formularioCadastro.reset();
+            mensagemCadastro.textContent = "Cadastro realizado. Agora você pode entrar.";
+            mensagemCadastro.className = "mensagem sucesso";
+        } catch (erro) {
+            mensagemCadastro.textContent = "Não foi possível conectar ao servidor.";
+            mensagemCadastro.className = "mensagem erro";
+        }
+    });
+}
+
+for (const formularioSair of document.querySelectorAll("[data-session-logout]")) {
+    formularioSair.addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+        const mensagem = formularioSair.querySelector("[data-session-message]");
+
+        try {
+            const resposta = await fetch(formularioSair.action, {
+                method: "DELETE",
+                headers: {
+                    "Accept": "application/json"
+                }
+            });
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                mensagem.textContent = resultado.erro || "Não foi possível encerrar a sessão.";
+                return;
+            }
+
+            window.location.assign("/login");
+        } catch (erro) {
+            mensagem.textContent = "Não foi possível conectar ao servidor.";
+        }
+    });
+}
+
 const formularioProduto = document.getElementById("form-produto");
 
 if (formularioProduto) {
@@ -61,6 +176,7 @@ if (formularioProduto) {
         const dados = {
             nome: formularioProduto.nome.value,
             descricao: formularioProduto.descricao.value,
+            imagem_url: formularioProduto.imagem_url.value,
             preco: formularioProduto.preco.value,
             estoque: formularioProduto.estoque.value
         };

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GR Sports</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 <body>
     <header class="topo">
@@ -12,7 +13,11 @@
         <nav aria-label="Navegação principal">
             {% if session.usuario_id %}
                 <a href="{{ url_for('produtos.pagina_produtos') }}">Produtos</a>
-                <a href="{{ url_for('usuarios.logout') }}">Sair</a>
+                <form class="form-logout" data-session-logout method="post"
+                      action="{{ url_for('usuarios.session_api') }}">
+                    <button type="submit">Sair</button>
+                    <span data-session-message class="mensagem erro" role="status"></span>
+                </form>
             {% else %}
                 <a href="{{ url_for('usuarios.login') }}">Entrar</a>
                 <a href="{{ url_for('usuarios.cadastro') }}">Cadastrar</a>

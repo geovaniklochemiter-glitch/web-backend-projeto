@@ -1,3 +1,4 @@
 Flask
 mysql-connector-python
 pydantic[email]>=2.0,<3.0
+Flask-Limiter[redis]>=3.8,<5.0

@@ -1,26 +1,41 @@
 from decimal import Decimal
 
+from pydantic import BaseModel, Field, HttpUrl, field_validator
+
 from models.produto import Produto
 from models.usuario import Usuario
-from pydantic import BaseModel, Field, field_validator
 
 
 class DadosProdutoEntrada(BaseModel):
     nome: str = Field(min_length=1, max_length=100)
-    descricao: str | None = None
+    descricao: str | None = Field(default=None, max_length=5000)
     preco: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     estoque: int = Field(default=0, ge=0)
+    imagem_url: HttpUrl | None = None
 
     @field_validator("nome", mode="before")
     @classmethod
     def limpar_nome(cls, valor):
         return valor.strip() if isinstance(valor, str) else valor
 
-    @field_validator("descricao")
+    @field_validator("descricao", mode="before")
     @classmethod
-    def validar_descricao(cls, valor):
-        if valor is not None and len(valor.strip()) > 5000:
-            raise ValueError("A descrição deve ter no máximo 5000 caracteres.")
+    def limpar_descricao(cls, valor):
+        return valor.strip() if isinstance(valor, str) else valor
+
+    @field_validator("imagem_url", mode="before")
+    @classmethod
+    def limpar_imagem_url(cls, valor):
+        if isinstance(valor, str):
+            valor = valor.strip()
+            return valor or None
+        return valor
+
+    @field_validator("imagem_url")
+    @classmethod
+    def validar_tamanho_imagem_url(cls, valor):
+        if valor is not None and len(str(valor)) > 255:
+            raise ValueError("A URL da imagem deve ter no máximo 255 caracteres.")
         return valor
 
     @field_validator("preco", "estoque", mode="before")
@@ -41,7 +56,7 @@ def produto_para_dict(produto):
         "preco": str(produto.preco),
         "estoque": produto.estoque,
         "categoria": produto.categoria,
-        "estado": produto.estado, 
+        "estado": produto.estado,
         "imagem_url": produto.imagem_url,
         "cor_principal": produto.cor_principal,
         "cor_secundaria": produto.cor_secundaria,
@@ -63,16 +78,21 @@ def cadastrar_produto(usuario_id, dados: DadosProdutoEntrada):
         dados.descricao,
         dados.preco,
         dados.estoque,
+        str(dados.imagem_url) if dados.imagem_url else None,
     )
     return produto_para_dict(produto)
 
 
-def listar_produtos():
+def listar_produtos(titulo=None):
     produtos = Produto.listar()
-    produtos_em_dict = []
-    for produto in produtos:
-        produtos_em_dict.append(produto_para_dict(produto))
-    return produtos_em_dict
+    if titulo:
+        termo = titulo.strip().casefold()
+        produtos = [
+            produto
+            for produto in produtos
+            if termo in (produto.titulo or "").casefold()
+        ]
+    return [produto_para_dict(produto) for produto in produtos]
 
 
 def buscar_produto_por_id(produto_id):
@@ -81,6 +101,7 @@ def buscar_produto_por_id(produto_id):
         return None
     return produto_para_dict(produto)
 
- 
+
 def listar_produtos_do_usuario(usuario_id):
-    return Produto.listar_por_usuario(usuario_id)
+    produtos = Produto.listar_por_usuario(usuario_id)
+    return [produto_para_dict(produto) for produto in produtos]

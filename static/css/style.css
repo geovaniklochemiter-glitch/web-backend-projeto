@@ -45,6 +45,23 @@ a:hover {
     font-weight: bold;
 }
 
+.topo .form-logout {
+    display: inline;
+}
+
+.topo .form-logout button {
+    margin: 0;
+    padding: 0;
+    color: #176b3a;
+    background: none;
+    font-weight: bold;
+}
+
+.topo .form-logout button:hover {
+    color: #0d4f29;
+    background: none;
+}
+
 .marca {
     color: #176b3a;
     font-size: 20px;

@@ -4,13 +4,16 @@ services:
     ports:
       - "5000:5000"
     environment:
+      APP_ENV: ${APP_ENV:-development}
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: marketplace_db
       DB_USER: marketplace
       DB_PASSWORD: ${MYSQL_PASSWORD:-marketplace_local}
-      SECRET_KEY: ${SECRET_KEY:-local-dev-secret}
+      SECRET_KEY: ${SECRET_KEY:-}
       FLASK_DEBUG: ${FLASK_DEBUG:-0}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-0}
+      RATELIMIT_STORAGE_URI: ${RATELIMIT_STORAGE_URI:-memory://}
     depends_on:
       db:
         condition: service_healthy

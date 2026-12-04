@@ -12,7 +12,11 @@
         <a class="marca" href="{{ url_for('usuarios.index') }}">GR Sports</a>
         <nav aria-label="Navegação principal">
             <a href="{{ url_for('usuarios.index') }}">Início</a>
-            <a href="{{ url_for('usuarios.logout') }}">Sair</a>
+            <form class="form-logout" data-session-logout method="post"
+                  action="{{ url_for('usuarios.session_api') }}">
+                <button type="submit">Sair</button>
+                <span data-session-message class="mensagem erro" role="status"></span>
+            </form>
         </nav>
     </header>
 
@@ -32,6 +36,10 @@
 
                     <label for="descricao">Descrição</label>
                     <textarea id="descricao" name="descricao" rows="4"></textarea>
+
+                    <label for="imagem_url">URL da imagem (opcional)</label>
+                    <input id="imagem_url" name="imagem_url" type="url" maxlength="255"
+                           placeholder="https://exemplo.com/imagem.jpg">
 
                     <label for="preco">Preço</label>
                     <input id="preco" name="preco" type="number" min="0" step="0.01" required>
