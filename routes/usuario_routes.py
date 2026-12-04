@@ -1,6 +1,9 @@
 from flask import Blueprint, current_app, jsonify, render_template, request, session
+from pydantic import ValidationError
 
 from controllers.usuario_controller import (
+    DadosCadastroUsuario,
+    DadosCredenciaisUsuario,
     autenticar_usuario,
     cadastrar_usuario,
 )
@@ -40,11 +43,15 @@ def criar_usuario():
         return jsonify({"erro": "Envie os dados do usuário em formato JSON."}), 400
 
     try:
-        usuario = cadastrar_usuario(
-            dados.get("nome"),
-            dados.get("email"),
-            dados.get("senha"),
-        )
+        dados_usuario = DadosCadastroUsuario.model_validate(dados)
+    except ValidationError as erro:
+        return jsonify({
+            "erro": "Dados do usuário inválidos.",
+            "detalhes": erro.errors(include_url=False, include_input=False),
+        }), 400
+
+    try:
+        usuario = cadastrar_usuario(dados_usuario)
     except ValueError as erro:
         return jsonify({"erro": str(erro)}), 400
     except RuntimeError:
@@ -72,15 +79,16 @@ def session_api():
     if not isinstance(dados, dict):
         return jsonify({"erro": "Envie email e senha em formato JSON."}), 400
 
-    email = dados.get("email")
-    senha = dados.get("senha")
-    if not isinstance(email, str) or not email.strip():
-        return jsonify({"erro": "O email é obrigatório."}), 400
-    if not isinstance(senha, str) or not senha:
-        return jsonify({"erro": "A senha é obrigatória."}), 400
+    try:
+        credenciais = DadosCredenciaisUsuario.model_validate(dados)
+    except ValidationError as erro:
+        return jsonify({
+            "erro": "Dados de login inválidos.",
+            "detalhes": erro.errors(include_url=False, include_input=False),
+        }), 400
 
     try:
-        usuario = autenticar_usuario(email, senha)
+        usuario = autenticar_usuario(credenciais)
     except ValueError as erro:
         return jsonify({"erro": str(erro)}), 400
     except RuntimeError:

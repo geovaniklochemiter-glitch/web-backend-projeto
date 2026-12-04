@@ -1,5 +1,5 @@
 from werkzeug.security import generate_password_hash, check_password_hash
-from pydantic import BaseModel, EmailStr, Field, ValidationError
+from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator
 
 from models.usuario import Usuario
 
@@ -7,44 +7,45 @@ from models.usuario import Usuario
 class DadosEmailUsuario(BaseModel):
     email: EmailStr = Field(max_length=100)
 
-
-def validar_senha(senha):
-    if not isinstance(senha, str) or not senha.strip():
-        raise ValueError("A senha é obrigatória.")
-    if len(senha) < 6:
-        raise ValueError("A senha deve ter pelo menos 6 caracteres.")
-    if len(senha) > 128:
-        raise ValueError("A senha deve ter no máximo 128 caracteres.")
-    return senha
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalizar_email(cls, valor):
+        return valor.strip().lower() if isinstance(valor, str) else valor
 
 
-def cadastrar_usuario(nome, email, senha):
-    if (
-        not isinstance(nome, str)
-        or not nome.strip()
-        or not isinstance(email, str)
-        or not email.strip()
-    ):
-        raise ValueError("Nome, email e senha são obrigatórios.")
+class DadosCredenciaisUsuario(BaseModel):
+    email: EmailStr = Field(max_length=100)
+    senha: str = Field(strict=True, min_length=6, max_length=128)
 
-    nome = nome.strip()
-    email = email.strip().lower()
-    senha = validar_senha(senha)
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalizar_email(cls, valor):
+        return valor.strip().lower() if isinstance(valor, str) else valor
 
-    if len(nome) < 2:
-        raise ValueError("O nome deve ter pelo menos 2 caracteres.")
-    if len(nome) > 100:
-        raise ValueError("O nome deve ter no máximo 100 caracteres.")
-    try:
-        email = DadosEmailUsuario(email=email).email
-    except ValidationError as erro:
-        raise ValueError("Informe um email válido.") from erro
+    @field_validator("senha", mode="before")
+    @classmethod
+    def rejeitar_senha_vazia(cls, valor):
+        if isinstance(valor, str) and not valor.strip():
+            raise ValueError("A senha é obrigatória.")
+        return valor
 
+
+class DadosCadastroUsuario(DadosCredenciaisUsuario):
+    nome: str = Field(strict=True, min_length=2, max_length=100)
+
+    @field_validator("nome", mode="before")
+    @classmethod
+    def limpar_nome(cls, valor):
+        return valor.strip() if isinstance(valor, str) else valor
+
+
+def cadastrar_usuario(dados: DadosCadastroUsuario):
+    email = str(dados.email)
     if Usuario.buscar_por_email(email):
         raise ValueError("Já existe um usuário com este email.")
 
-    senha_hash = generate_password_hash(senha)
-    return Usuario.criar(nome, email, senha_hash)
+    senha_hash = generate_password_hash(dados.senha)
+    return Usuario.criar(dados.nome, email, senha_hash)
 
 
 def listar_usuarios():
@@ -52,18 +53,15 @@ def listar_usuarios():
 
 
 def buscar_usuario_por_email(email):
-    if not isinstance(email, str) or not email.strip():
-        raise ValueError("O email é obrigatório.")
     try:
-        email_validado = DadosEmailUsuario(email=email.strip()).email
+        email_validado = DadosEmailUsuario(email=email).email
     except ValidationError as erro:
         raise ValueError("Informe um email válido.") from erro
     return Usuario.buscar_por_email(str(email_validado).lower())
 
 
-def autenticar_usuario(email, senha):
-    senha = validar_senha(senha)
-    usuario = buscar_usuario_por_email(email)
-    if not usuario or not check_password_hash(usuario.senha or "", senha):
+def autenticar_usuario(dados: DadosCredenciaisUsuario):
+    usuario = buscar_usuario_por_email(dados.email)
+    if not usuario or not check_password_hash(usuario.senha or "", dados.senha):
         return None
     return usuario
