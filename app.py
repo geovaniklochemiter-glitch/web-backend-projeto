@@ -38,7 +38,8 @@ app.register_blueprint(produto_bp)
 def adicionar_cabecalhos_seguranca(resposta):
     resposta.headers.setdefault(
         "Content-Security-Policy",
-        "default-src 'self'; img-src 'self' https: data:; "
+        "default-src 'self'; script-src 'self'; style-src 'self'; "
+        "img-src 'self' https: data:; "
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     )
     resposta.headers.setdefault("X-Content-Type-Options", "nosniff")

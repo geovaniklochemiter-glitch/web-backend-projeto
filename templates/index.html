@@ -28,15 +28,15 @@
     <main class="conteudo">
         {% with mensagens = get_flashed_messages(with_categories=true) %}
             {% for categoria, mensagem in mensagens %}
-                <p class="mensagem {{ categoria }}" role="status">{{ mensagem }}</p>
+                <p class="mensagem {{ categoria }}" role="status">{{ mensagem|e }}</p>
             {% endfor %}
         {% endwith %}
 
         {% if session.usuario_id %}
             <section class="cartao apresentacao">
                 <p class="etiqueta">Sua área</p>
-                <h1>Bem-vindo, {{ session.usuario_nome }}!</h1>
-                <p>Você está conectado como {{ session.usuario_email }}.</p>
+                <h1>Bem-vindo, {{ session.usuario_nome|e }}!</h1>
+                <p>Você está conectado como {{ session.usuario_email|e }}.</p>
                 <a class="botao" href="{{ url_for('produtos.pagina_produtos') }}">Ver e cadastrar produtos</a>
             </section>
         {% else %}

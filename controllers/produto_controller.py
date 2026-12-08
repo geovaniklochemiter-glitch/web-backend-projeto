@@ -28,6 +28,8 @@ class DadosProdutoEntrada(BaseModel):
     def limpar_imagem_url(cls, valor):
         if isinstance(valor, str):
             valor = valor.strip()
+            if valor and not valor.lower().startswith(("http://", "https://")):
+                raise ValueError("A URL da imagem deve usar HTTP ou HTTPS.")
             return valor or None
         return valor
 
